@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Health Risk Predictor</title>
+    <style>
+        body { font-family: Arial; max-width: 600px; margin: 50px auto; padding: 20px; }
+        .form-group { margin: 15px 0; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input, select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; }
+        button { background: #007bff; color: white; padding: 12px 30px; border: none; border-radius: 4px; cursor: pointer; width: 100%; }
+        button:hover { background: #0056b3; }
+        .result { margin-top: 20px; padding: 15px; border-radius: 4px; font-weight: bold; }
+        .low { background: #d4edda; color: #155724; }
+        .moderate { background: #fff3cd; color: #856404; }
+        .high { background: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+    <h1>🏥 Health Risk Assessment</h1>
+    
+    <form id="healthForm">
+        <div class="form-group">
+            <label>Glucose (mg/dL):</label>
+            <input type="number" id="glucose" value="120" min="50" max="300" required>
+        </div>
+        
+        <div class="form-group">
+            <label>BMI:</label>
+            <input type="number" id="bmi" value="25" step="0.1" min="10" max="60" required>
+        </div>
+        
+        <div class="form-group">
+            <label>Age:</label>
+            <input type="number" id="age" value="35" min="10" max="100" required>
+        </div>
+        
+        <div class="form-group">
+            <label>Gender:</label>
+            <select id="gender" required>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+            </select>
+        </div>
+        
+        <div class="form-group">
+            <label>Blood Pressure (mmHg):</label>
+            <input type="number" id="bloodpressure" value="80" min="50" max="200" required>
+        </div>
+        
+        <div class="form-group">
+            <label>Symptoms (check all that apply):</label>
+            <label><input type="checkbox" id="fever"> Fever</label><br>
+            <label><input type="checkbox" id="cold"> Cold</label><br>
+            <label><input type="checkbox" id="cough"> Cough</label><br>
+            <label><input type="checkbox" id="fatigue"> Fatigue</label><br>
+            <label><input type="checkbox" id="headache"> Headache</label>
+        </div>
+        
+        <button type="submit">🔮 Predict Risk</button>
+    </form>
+    
+    <div id="result"></div>
+
+    <script>
+        document.getElementById('healthForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const formData = {
+                Glucose: parseFloat(document.getElementById('glucose').value),
+                BMI: parseFloat(document.getElementById('bmi').value),
+                Age: parseFloat(document.getElementById('age').value),
+                Gender: document.getElementById('gender').value,
+                BloodPressure: parseFloat(document.getElementById('bloodpressure').value),
+                Fever: document.getElementById('fever').checked ? 1 : 0,
+                Cold: document.getElementById('cold').checked ? 1 : 0,
+                Cough: document.getElementById('cough').checked ? 1 : 0,
+                Fatigue: document.getElementById('fatigue').checked ? 1 : 0,
+                Headache: document.getElementById('headache').checked ? 1 : 0
+            };
+            
+            const response = await fetch('/predict', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(formData)
+            });
+            
+            const result = await response.json();
+            displayResult(result);
+        });
+        
+        function displayResult(result) {
+            const resultDiv = document.getElementById('result');
+            const data = result.data;
+            
+            resultDiv.innerHTML = `
+                <div class="result ${data.risk_level.toLowerCase()}">
+                    <h2>🎯 Risk Level: ${data.risk_level}</h2>
+                    <p>Confidence: ${(data.confidence * 100).toFixed(1)}%</p>
+                    <p>Symptom Count: ${data.symptom_count}</p>
+                    <p>Probabilities: Low=${(data.probabilities.Low*100).toFixed(1)}% | 
+                    Moderate=${(data.probabilities.Moderate*100).toFixed(1)}% | 
+                    High=${(data.probabilities.High*100).toFixed(1)}%</p>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>
